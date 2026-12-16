@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+case "$1" in
+  remove|purge)
+    # Аккуратно удаляем ТОЛЬКО собственную таблицу; чужие правила не трогаем.
+    if command -v nft >/dev/null 2>&1; then
+      nft delete table inet nexus || true
+    fi
+    ;;
+esac
+case "$1" in
+  purge)
+    rm -rf /etc/nexus /var/lib/nexus /run/nexus
+    if getent group nexus-admin >/dev/null; then
+      groupdel nexus-admin || true
+    fi
+    ;;
+esac
+exit 0

@@ -7,7 +7,7 @@
    ```bash
    sudo apt install -y python3 python3-pyqt5 nftables iproute2 wireguard-tools curl ca-certificates
    sudo sh scripts/install-singbox.sh
-   sudo apt install ./dist/nexus-vpn_1.0.0_all.deb
+   sudo apt install ./dist/nexus-vpn_1.1.0_all.deb
    ```
 
 2. Добавьте URL подписки. URL **нельзя** передавать аргументом команды
@@ -31,7 +31,10 @@
    journalctl -u nexus-daemon -f   # контроль: CONNECTED без раскрытия секретов
    ```
 
-4. Проверка глазами пользователя: значок в трее зелёный, браузер открывает страницы.
+4. Проверка глазами пользователя: после входа в систему открывается окно
+   Nexus VPN с вращающимся индикатором. Когда демон подтвердит подключение,
+   через 3 секунды окно само свернётся в трей, а значок станет зелёным.
+   Если подключения нет — окно остаётся открытым и продолжает анимироваться.
 
 ## Если что-то не так
 

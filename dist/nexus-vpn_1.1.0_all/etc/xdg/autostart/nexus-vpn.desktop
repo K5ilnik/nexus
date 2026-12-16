@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nexus VPN (трей)
+Comment=Индикатор состояния Nexus VPN
+Exec=/usr/bin/nexus-gui --autostart
+Icon=network-vpn
+Terminal=false
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,15 @@
+Package: nexus-vpn
+Version: 1.1.0
+Architecture: all
+Section: net
+Priority: optional
+Maintainer: Nexus VPN Manager <noreply@localhost>
+Depends: python3 (>= 3.11), nftables, iproute2, wireguard-tools, systemd, curl, ca-certificates, python3-pyqt5 | python3-pyqt6 | python3-pyside6.qtcore | python3-pyside6
+Description: Nexus VPN Manager - автоматический VPN для Linux Mint
+ Автоматическое VPN-соединение (VLESS через sing-box TUN и WireGuard kernel),
+ выбор сервера, восстановление, kill-switch на nftables, обновление подписок
+ каждые 6 часов и простой индикатор в системном трее Cinnamon.
+ GUI использует PySide6 (Qt6) при наличии, иначе PyQt6/PyQt5.
+ sing-box устанавливается отдельно официальным скриптом SagerNet
+ (см. /usr/share/doc/nexus-vpn/README.md).
+Installed-Size: 400

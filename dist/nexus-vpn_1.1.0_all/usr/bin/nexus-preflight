@@ -1,0 +1,11 @@
+#!/bin/sh
+# Проверка зависимостей перед стартом демона. Неустранимое отсутствие = понятная ошибка в журнал.
+set -e
+PATH="$PATH:/usr/sbin:/sbin:/usr/bin"
+export PATH
+for bin in nft ip; do
+  command -v "$bin" >/dev/null 2>&1 || { echo "nexus: не найден $bin" >&2; exit 1; }
+done
+command -v sing-box >/dev/null 2>&1 || echo "nexus: ВНИМАНИЕ sing-box не найден; VLESS не будет работать до установки (scripts/install-singbox.sh)" >&2
+command -v wg-quick >/dev/null 2>&1 || echo "nexus: ВНИМАНИЕ wireguard-tools (wg-quick) не найден; WireGuard не будет работать" >&2
+exit 0

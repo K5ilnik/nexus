@@ -38,6 +38,11 @@ VPN обычный интернет **заблокирован** kill-switch н�
   Qt6/Qt5 в Cinnamon (PySide6, запасные PyQt6/PyQt5 — в Linux Mint 22 в apt
   PySide6 нет): зелёный — работает, жёлтый — подключение/переключение,
   красный — нет соединения/восстановление.
+- **Окно при входе в систему (1.1):** после автозапуска окно открыто и
+  показывает вращающийся индикатор, пока идёт подключение/проверка. Как только
+  демон подтвердил `CONNECTED` (реальная проверка через туннель), через 3 секунды
+  окно автоматически сворачивается в трей. Если связи нет — окно остаётся
+  открытым с анимацией. При ручном запуске окно не скрывается автоматически.
 - IPC через два Unix-сокета: статусный (`nexus.sock`, 0666, только `status`)
   и административный (`nexus.sock.admin`, 0660 root:nexus-admin, диагностика
   и служебные операции). Проверяются peer-uid и все группы процесса через
@@ -49,13 +54,13 @@ VPN обычный интернет **заблокирован** kill-switch н�
 ```bash
 # 1) Зависимости и сборка .deb из исходников (или готовый .deb из поставки)
 sudo apt install -y python3 python3-pyqt5 nftables iproute2 wireguard-tools curl ca-certificates dpkg-deb
-sh packaging/build_deb.sh        # соберёт dist/nexus-vpn_1.0.0_all.deb
+sh packaging/build_deb.sh        # соберёт dist/nexus-vpn_1.1.0_all.deb
 
 # 2) sing-box официальным скриптом SagerNet (ставится отдельно, не в .deb)
 sudo sh scripts/install-singbox.sh
 
 # 3) Установка пакета
-sudo apt install ./dist/nexus-vpn_1.0.0_all.deb
+sudo apt install ./dist/nexus-vpn_1.1.0_all.deb
 
 # 4) Один раз: добавить подписку (URL вводится скрыто, не аргументом!)
 sudo nexus-admin add

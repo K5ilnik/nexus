@@ -15,12 +15,14 @@ import time
 from nexus.common.config import DaemonConfig
 from nexus.common.errors import IPCError
 from nexus.gui.qtcompat import (
-    ALIGN_CENTER, ANTIALIASING, NO_PEN, TRANSPARENT, TRAY_TRIGGER, API,
+    ALIGN_CENTER, ANTIALIASING, NO_PEN, ROUND_CAP, TRANSPARENT, TRAY_TRIGGER, API,
     QAction, QApplication, QColor, QHBoxLayout, QIcon, QLabel, QListWidget,
-    QMainWindow, QMenu, QMessageBox, QPainter, QPixmap, QPushButton,
-    QSystemTrayIcon, QTextEdit, QTimer, QVBoxLayout, QWidget, exec_app,
+    QMainWindow, QMenu, QMessageBox, QPainter, QPen, QPixmap, QPushButton,
+    QRectF, QSystemTrayIcon, QTextEdit, QTimer, QVBoxLayout, QWidget, exec_app,
 )
 from nexus.ipc.client import request
+
+SPINNER_COLORS = {"yellow": "#e8a317", "red": "#c93b3b", "green": "#2e9e4f"}
 
 STATE_TEXT_RU = {
     "CONNECTED": ("VPN работает", "green"),
@@ -61,6 +63,64 @@ def make_status_icon(style: str, size: int = 64) -> QIcon:
     return QIcon(pix)
 
 
+class ActivitySpinner(QWidget):
+    """Небольшой вращающийся индикатор: видно, что программа не зависла."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(46, 46)
+        self._angle = 0
+        self._active = False
+        self._color = QColor(SPINNER_COLORS["yellow"])
+        self._timer = QTimer(self)
+        self._timer.setInterval(40)
+        self._timer.timeout.connect(self._advance)
+
+    @property
+    def active(self) -> bool:
+        return self._active
+
+    def set_active(self, active: bool, color: str = "yellow") -> None:
+        self._active = bool(active)
+        self._color = QColor(SPINNER_COLORS.get(color, color))
+        if self._active:
+            self.show()
+            if not self._timer.isActive():
+                self._timer.start()
+        else:
+            self._timer.stop()
+            self.hide()
+        self.update()
+
+    def _advance(self) -> None:
+        self._angle = (self._angle + 12) % 360
+        self.update()
+
+    def showEvent(self, event):  # noqa: N802 - Qt API
+        super().showEvent(event)
+        if self._active and not self._timer.isActive():
+            self._timer.start()
+
+    def hideEvent(self, event):  # noqa: N802 - Qt API
+        self._timer.stop()
+        super().hideEvent(event)
+
+    def paintEvent(self, event):  # noqa: N802 - Qt API
+        p = QPainter(self)
+        p.setRenderHint(ANTIALIASING)
+        rect = QRectF(7, 7, self.width() - 14, self.height() - 14)
+        track = QPen(QColor("#e3e3e3"))
+        track.setWidth(4)
+        p.setPen(track)
+        p.drawEllipse(rect)
+        pen = QPen(self._color)
+        pen.setWidth(4)
+        pen.setCapStyle(ROUND_CAP)
+        p.setPen(pen)
+        p.drawArc(rect, -self._angle * 16, 100 * 16)
+        p.end()
+
+
 class StatusWindow(QMainWindow):
     def __init__(self, app: "TrayApp"):
         super().__init__()
@@ -76,6 +136,18 @@ class StatusWindow(QMainWindow):
         self.icon_label = QLabel()
         self.icon_label.setAlignment(ALIGN_CENTER)
         layout.addWidget(self.icon_label)
+
+        # Фиксированная высота: при скрытии спиннера элементы не «прыгают».
+        spinner_holder = QWidget()
+        spinner_holder.setFixedHeight(48)
+        spinner_layout = QHBoxLayout(spinner_holder)
+        spinner_layout.setContentsMargins(0, 0, 0, 0)
+        spinner_layout.addStretch(1)
+        self.spinner = ActivitySpinner()
+        spinner_layout.addWidget(self.spinner)
+        spinner_layout.addStretch(1)
+        layout.addWidget(spinner_holder)
+        self.spinner.set_active(True)
 
         self.status_label = QLabel("Подключение…")
         self.status_label.setAlignment(ALIGN_CENTER)
@@ -114,6 +186,9 @@ class StatusWindow(QMainWindow):
         text, style = STATE_TEXT_RU.get(state, (state, "red"))
         self.status_label.setText(text)
         self.icon_label.setPixmap(make_status_icon(style, 96).pixmap(96, 96))
+        # Спиннер крутится, пока идёт подключение/восстановление; после
+        # подтверждённого CONNECTED он больше не нужен.
+        self.spinner.set_active(state != "CONNECTED", style)
         lines = []
         if snap.get("server_name"):
             proto = {"vless": "VLESS", "wireguard": "WireGuard"}.get(str(snap.get("protocol")), "")
@@ -162,9 +237,11 @@ class DiagnosticsWindow(QMainWindow):
 
 
 class TrayApp:
-    def __init__(self, socket_path: str | None = None):
+    def __init__(self, socket_path: str | None = None, autostart: bool = False):
         cfg = DaemonConfig.from_env()
         self.socket_path = socket_path or cfg.socket_path
+        self.autostart = autostart
+        self._startup_autohide_pending = bool(autostart)
         self.app = QApplication.instance() or QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
         self.window = StatusWindow(self)
@@ -192,6 +269,13 @@ class TrayApp:
         self._timer = QTimer()
         self._timer.timeout.connect(self.poll)
         self._timer.start(2000)
+        self._auto_hide_timer = QTimer(self.app)
+        self._auto_hide_timer.setSingleShot(True)
+        self._auto_hide_timer.timeout.connect(self._hide_to_tray)
+        # При автозапуске после входа в систему показываем окно сразу, пока VPN
+        # не подключён. При ручном запуске окно тоже показываем, но не скрываем
+        # автоматически.
+        self.show_window()
         self.poll()
 
     def show_window(self) -> None:
@@ -210,19 +294,36 @@ class TrayApp:
             snap = request(self.socket_path, "status", timeout=3)
         except IPCError:
             snap = {"state": "STOPPED", "last_event": "Служба Nexus недоступна"}
+        self._apply_snapshot(snap)
+
+    def _apply_snapshot(self, snap: dict) -> None:
         state = snap.get("state", "STOPPED")
         text, style = STATE_TEXT_RU.get(state, (state, "red"))
         self.tray.setIcon(make_status_icon(style, 32))
         name = snap.get("server_name")
         self.tray.setToolTip(f"Nexus VPN: {text}" + (f" — {name}" if name else ""))
         self.window.update_from_snapshot(snap)
+        # CONNECTED выставляется только после успешной проверки через туннель.
+        # При автозапуске ждём 3 секунды и сворачиваемся в трей.
+        if self._startup_autohide_pending:
+            if state == "CONNECTED":
+                if not self._auto_hide_timer.isActive():
+                    self._auto_hide_timer.start(3000)
+            elif self._auto_hide_timer.isActive():
+                # Связь пропала до истечения 3 секунд — окно оставляем открытым.
+                self._auto_hide_timer.stop()
+
+    def _hide_to_tray(self) -> None:
+        self._startup_autohide_pending = False
+        self.window.hide()
 
     def run(self) -> int:
         return exec_app(self.app)
 
 
 def main(argv: list[str] | None = None) -> int:
-    app = TrayApp()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    app = TrayApp(autostart="--autostart" in argv)
     return app.run()
 
 

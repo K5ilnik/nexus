@@ -10,8 +10,8 @@ API = ""
 _IMPORT_ERROR: Exception | None = None
 
 try:  # приоритет — PySide6 (Qt6)
-    from PySide6.QtCore import Qt, QTimer
-    from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+    from PySide6.QtCore import QRectF, Qt, QTimer
+    from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
     from PySide6.QtWidgets import (
         QApplication, QHBoxLayout, QLabel, QListWidget, QMainWindow, QMenu,
         QMessageBox, QPushButton, QSystemTrayIcon, QTextEdit, QVBoxLayout, QWidget,
@@ -20,8 +20,8 @@ try:  # приоритет — PySide6 (Qt6)
 except ImportError as _e1:  # pragma: no cover - зависит от системы
     _IMPORT_ERROR = _e1
     try:  # PyQt6 (Qt6)
-        from PyQt6.QtCore import Qt, QTimer
-        from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+        from PyQt6.QtCore import QRectF, Qt, QTimer
+        from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
         from PyQt6.QtWidgets import (
             QApplication, QHBoxLayout, QLabel, QListWidget, QMainWindow, QMenu,
             QMessageBox, QPushButton, QSystemTrayIcon, QTextEdit, QVBoxLayout, QWidget,
@@ -30,8 +30,8 @@ except ImportError as _e1:  # pragma: no cover - зависит от систе�
     except ImportError as _e2:  # pragma: no cover
         _IMPORT_ERROR = _e2
         try:  # PyQt5 (Qt5) — есть в Linux Mint 22 по умолчанию
-            from PyQt5.QtCore import Qt, QTimer
-            from PyQt5.QtGui import QColor, QIcon, QPainter, QPixmap
+            from PyQt5.QtCore import QRectF, Qt, QTimer
+            from PyQt5.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
             from PyQt5.QtWidgets import (
                 QAction, QApplication, QHBoxLayout, QLabel, QListWidget, QMainWindow,
                 QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QTextEdit,
@@ -52,6 +52,7 @@ def _scoped(owner, scope: str, name: str):
 ALIGN_CENTER = _scoped(Qt, "AlignmentFlag", "AlignCenter")
 TRANSPARENT = _scoped(Qt, "GlobalColor", "transparent")
 NO_PEN = _scoped(Qt, "PenStyle", "NoPen")
+ROUND_CAP = _scoped(Qt, "PenCapStyle", "RoundCap")
 ANTIALIASING = _scoped(QPainter, "RenderHint", "Antialiasing")
 TRAY_TRIGGER = _scoped(QSystemTrayIcon, "ActivationReason", "Trigger")
 
