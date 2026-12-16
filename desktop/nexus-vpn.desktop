@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nexus VPN
+Comment=Автоматический VPN (VLESS/WireGuard)
+Exec=/usr/bin/nexus-gui
+Icon=network-vpn
+Terminal=false
+Categories=Network;
+StartupNotify=false

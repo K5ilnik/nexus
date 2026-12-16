@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-vpn"
+version = "1.0.0"
+description = "Nexus VPN Manager — автоматический VPN для Linux Mint (sing-box VLESS + WireGuard, kill-switch nftables)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["PySide6>=6.6"]
+
+[project.scripts]
+nexus-daemon = "nexus.daemon.main:main"
+nexus-gui = "nexus.gui.app:main"
+nexus-admin = "nexus.admin:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

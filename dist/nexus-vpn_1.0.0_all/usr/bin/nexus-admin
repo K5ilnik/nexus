@@ -1,0 +1,3 @@
+#!/bin/sh
+export PYTHONPATH=/usr/lib/nexus
+exec python3 -c "from nexus.admin import main; raise SystemExit(main())" "$@"

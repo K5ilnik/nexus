@@ -1,0 +1,10 @@
+#!/bin/sh
+export PYTHONPATH=/usr/lib/nexus
+if ! python3 -c "import PySide6" 2>/dev/null && \
+   ! python3 -c "import PyQt6" 2>/dev/null && \
+   ! python3 -c "import PyQt5" 2>/dev/null; then
+  echo "Nexus VPN: не установлены привязки Qt (PySide6/PyQt6/PyQt5)." >&2
+  echo "Установите: sudo apt install python3-pyqt5" >&2
+  exit 1
+fi
+exec python3 -c "from nexus.gui.app import main; raise SystemExit(main())" "$@"
